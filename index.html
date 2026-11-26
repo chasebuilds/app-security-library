@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>App Security Library</title>
+<meta name="description" content="20 real attacks on web apps, each with the public incident, how to tell if it applies to you, the fix with code, and a prompt to check your own app. By Chase Builds.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap">
+<style>
+:root {
+  --wall: #e8dfd3; --wall-2: #f4eee6; --glow: #fffaf3; --blob-1: #e9c9ad; --blob-2: #d9d3c2; --blob-3: #e6c3b8;
+  --ink: #1f1813; --ink-2: rgba(31,24,19,.62); --ink-3: rgba(31,24,19,.36); --hair: rgba(31,24,19,.1);
+  --glass: rgba(255,252,248,.46); --glass-edge: rgba(255,255,255,.7); --stage: linear-gradient(180deg, rgba(255,255,255,.7), rgba(250,244,236,.55)); --card-hi: #fffdfa;
+  --shadow: rgba(60,36,18,.14); --me: #c4572f; --me-soft: rgba(196,87,47,.12); --good: #2f7d5f; --bad: #b2482c; --warn: #b07a2a;
+  --solid: #1f1813; --solid-fg: #faf5ee;
+  --w1: #c4572f; --w2: #e2b07a; --w3: #8a9b7a; --w4: #efe2c9; --w5: #3f4a3c; --w6: #d98c6a;
+  --f-ui: "Onest","Segoe UI",system-ui,sans-serif; --f-num: "Geist Mono",ui-monospace,monospace; --f-serif: "Instrument Serif",Georgia,serif;
+  --r-lg: 22px; --r-md: 14px; --r-pill: 999px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  --wall: #171210; --wall-2: #201915; --glow: #3a2618; --blob-1: #4a2a1a; --blob-2: #2a2a22; --blob-3: #3a201c;
+  --ink: #f3ebe1; --ink-2: rgba(243,235,225,.64); --ink-3: rgba(243,235,225,.34); --hair: rgba(243,235,225,.1);
+  --glass: rgba(30,23,19,.5); --glass-edge: rgba(255,255,255,.08); --stage: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); --card-hi: #2a211b;
+  --shadow: rgba(0,0,0,.5); --me: #e9825a; --me-soft: rgba(233,130,90,.14); --good: #6fc59f; --bad: #ef8a6c; --warn: #e6b464;
+  --solid: #f3ebe1; --solid-fg: #1a1410; --w4: #4a3f33; --w5: #b9c4a8; color-scheme: dark } }
+:root[data-theme=dark] {
+  --wall: #171210; --wall-2: #201915; --glow: #3a2618; --blob-1: #4a2a1a; --blob-2: #2a2a22; --blob-3: #3a201c;
+  --ink: #f3ebe1; --ink-2: rgba(243,235,225,.64); --ink-3: rgba(243,235,225,.34); --hair: rgba(243,235,225,.1);
+  --glass: rgba(30,23,19,.5); --glass-edge: rgba(255,255,255,.08); --stage: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); --card-hi: #2a211b;
+  --shadow: rgba(0,0,0,.5); --me: #e9825a; --me-soft: rgba(233,130,90,.14); --good: #6fc59f; --bad: #ef8a6c; --warn: #e6b464;
+  --solid: #f3ebe1; --solid-fg: #1a1410; --w4: #4a3f33; --w5: #b9c4a8; color-scheme: dark }
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px }
+body { margin: 0; background: var(--wall); color: var(--ink); font: 14px/1.6 var(--f-ui); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+button { font: inherit; color: inherit }
+a { color: inherit }
+.room { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: radial-gradient(80% 60% at 50% -10%, var(--glow), transparent 70%), linear-gradient(180deg, var(--wall-2), var(--wall)) }
+.room i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55 }
+.room i:nth-child(1) { left: -12%; top: 6%; width: 44vmax; height: 44vmax; background: var(--blob-1) }
+.room i:nth-child(2) { right: -16%; top: 42%; width: 48vmax; height: 48vmax; background: var(--blob-2) }
+.room i:nth-child(3) { left: 28%; bottom: -30%; width: 38vmax; height: 38vmax; background: var(--blob-3); opacity: .4 }
+.room::after { content: ""; position: absolute; inset: 0; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") }
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(140%); backdrop-filter: blur(30px) saturate(140%); border: 1px solid var(--glass-edge); box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 24px 60px -30px var(--shadow) }
+.app { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 14px max(18px, env(safe-area-inset-right)) 48px max(18px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 18px }
+.bar { position: sticky; top: 14px; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border-radius: var(--r-pill) }
+.brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 600; font-size: 13.5px; margin-right: auto }
+.brand b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--solid); color: var(--solid-fg); font-size: 10.5px; letter-spacing: .02em }
+.chips { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none }
+.chips::-webkit-scrollbar { display: none }
+.chip { flex: none; border: 0; cursor: pointer; padding: 7px 13px; border-radius: var(--r-pill); background: transparent; font-weight: 500; font-size: 13px; color: var(--ink-2); transition: background .2s, color .2s }
+.chip:hover { color: var(--ink) }
+.chip[aria-pressed=true] { background: var(--solid); color: var(--solid-fg) }
+.hero { border-radius: var(--r-lg); padding: clamp(28px, 6vw, 72px) clamp(22px, 6vw, 72px) clamp(26px, 5vw, 56px); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: end }
+.eyebrow { font: 500 11px var(--f-num); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3) }
+.hero h1 { margin: 14px 0 0; font: 400 clamp(46px, 7.4vw, 96px)/.92 var(--f-serif); letter-spacing: -.015em }
+.hero h1 em { color: var(--me) }
+.hero p { margin: 20px 0 0; max-width: 46ch; color: var(--ink-2); font-size: clamp(15px, 1.6vw, 16.5px) }
+.toc { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 28px; font-size: 13px }
+.toc li { break-inside: avoid; border-top: 1px solid var(--hair) }
+.toc a { display: flex; gap: 10px; padding: 7px 0; text-decoration: none; color: var(--ink-2); transition: color .2s }
+.toc a:hover { color: var(--ink) }
+.toc span { font: 11px/1.9 var(--f-num); color: var(--ink-3); min-width: 18px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 18px }
+.p { border-radius: var(--r-lg); padding: 22px; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 90px }
+.p header { display: flex; align-items: center; gap: 10px }
+.p .n { font: 500 11px var(--f-num); color: var(--ink-3); letter-spacing: .04em }
+.p .tag { margin-left: auto; font: 500 10.5px var(--f-num); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); padding: 4px 9px; border: 1px solid var(--hair); border-radius: var(--r-pill) }
+.p h2 { margin: -4px 0 0; font: 400 30px/1.05 var(--f-serif); letter-spacing: -.01em }
+.p .what { margin: 0; color: var(--ink-2); min-height: 4.8em }
+.demo { position: relative; height: 230px; border-radius: var(--r-md); background: var(--stage); border: 1px solid var(--glass-edge); box-shadow: 0 1px 2px rgba(0,0,0,.03) inset; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; overflow: hidden }
+.rules { display: grid; gap: 10px; font-size: 13px; padding-top: 4px; border-top: 1px solid var(--hair) }
+.rules div { display: grid; grid-template-columns: 58px 1fr; gap: 8px; color: var(--ink-2); padding-top: 10px }
+.rules div + div { padding-top: 0 }
+.rules b { font: 500 10.5px/2 var(--f-num); letter-spacing: .1em; text-transform: uppercase }
+.rules .ok b { color: var(--good) } .rules .no b { color: var(--bad) }
+.btn { border: 0; cursor: pointer; padding: 9px 18px; border-radius: var(--r-pill); background: var(--solid); color: var(--solid-fg); font-weight: 500; font-size: 13px; letter-spacing: .01em; box-shadow: 0 6px 16px -8px var(--shadow); transition: transform .15s, opacity .2s }
+.btn:hover { opacity: .9 }
+.btn:active { transform: scale(.97) }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink-3) }
+.btn.go { background: var(--me); color: #fff }
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center }
+.big { font: 500 36px/1 var(--f-num); letter-spacing: -.05em }
+.small { font-size: 12px; color: var(--ink-2) }
+.label { font: 500 10.5px var(--f-num); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3) }
+.serif { font: 400 28px/1.1 var(--f-serif) }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair); gap: 2px }
+.seg button { border: 0; cursor: pointer; background: transparent; padding: 6px 13px; border-radius: var(--r-pill); font-size: 12px; font-weight: 500; color: var(--ink-2); transition: .2s }
+.seg button[aria-pressed=true] { background: var(--solid); color: var(--solid-fg) }
+svg.ic { display: block }
+.wheel { width: 132px; height: 132px; border-radius: 50%; background: conic-gradient(var(--w1) 0 45deg, var(--w4) 0 90deg, var(--w3) 0 135deg, var(--w2) 0 180deg, var(--w5) 0 225deg, var(--w4) 0 270deg, var(--w6) 0 315deg, var(--w2) 0); box-shadow: 0 0 0 5px var(--card-hi), 0 0 0 6px var(--hair), 0 18px 30px -16px var(--shadow); transition: transform 2.4s cubic-bezier(.15,.85,.2,1); position: relative }
+.wheel::after { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: var(--card-hi); box-shadow: 0 0 0 1px var(--hair) }
+.pin { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border: 8px solid transparent; border-top: 13px solid var(--ink); z-index: 2 }
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100% }
+.plan { border-radius: 12px; padding: 11px 6px; background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair); font-size: 11.5px; color: var(--ink-2); transition: opacity .3s, transform .3s }
+.plan b { display: block; font: 500 18px var(--f-num); color: var(--ink); letter-spacing: -.03em; margin: 2px 0 }
+.plan.hot { box-shadow: inset 0 0 0 1.5px var(--me); background: var(--me-soft) }
+.plan s { color: var(--ink-3) }
+.plan.gone { opacity: .22; transform: scale(.94) }
+.gift { border: 0; background: none; cursor: pointer; padding: 0; transition: transform .4s cubic-bezier(.2,.9,.3,1.3) }
+.gift .lid { transition: transform .4s cubic-bezier(.2,.9,.3,1.3); transform-origin: 50% 100% }
+.gift.open .lid { transform: translateY(-10px) rotate(-12deg) }
+.pop { opacity: 0; transform: translateY(6px); transition: .4s }
+.pop.on { opacity: 1; transform: none }
+.mug { width: 80px; height: 86px; border-radius: 8px 8px 20px 20px; position: relative; transition: background .25s; box-shadow: inset -10px 0 0 rgba(0,0,0,.08) }
+.mug::after { content: ""; position: absolute; right: -21px; top: 20px; width: 24px; height: 34px; border: 7px solid; border-color: inherit; border-left: 0; border-radius: 0 16px 16px 0 }
+.dot { width: 22px; height: 22px; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); cursor: pointer; padding: 0 }
+.dot[aria-pressed=true] { outline: 1.5px solid var(--ink); outline-offset: 3px }
+.steps { display: grid; gap: 6px; width: 100%; text-align: left }
+.step { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair); border: 0; cursor: pointer; text-align: left; font-size: 13px }
+.step i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); flex: none; font-style: normal; display: grid; place-items: center; font-size: 10px; color: #fff; transition: .2s }
+.step.done { color: var(--ink-2) }
+.step.done i { background: var(--good); box-shadow: none }
+.step:disabled { opacity: .4; cursor: default }
+.stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px }
+.stamp { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); display: grid; place-items: center; transition: .25s }
+.stamp.on { background: var(--me); box-shadow: none }
+.stamp.on::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg) }
+.bar2 { width: 100%; height: 6px; border-radius: 6px; background: var(--hair); overflow: hidden }
+.bar2 i { display: block; height: 100%; background: var(--me); border-radius: 6px; transition: width .4s }
+.blur { filter: blur(6px); transition: filter .5s; user-select: none; max-width: 28ch }
+.blur.show { filter: none }
+.notif { display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; background: var(--card-hi); box-shadow: 0 0 0 1px var(--hair), 0 14px 28px -16px var(--shadow); transform: translateY(-140%); opacity: 0; transition: .5s cubic-bezier(.2,.9,.3,1.2); position: absolute; top: 12px; left: 12px; right: 12px }
+.notif.on { transform: none; opacity: 1 }
+.notif b { display: block; font-size: 13px; font-weight: 600 }
+.app-ic { width: 30px; height: 30px; border-radius: 8px; background: var(--good); display: grid; place-items: center; color: #fff; flex: none }
+select { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 1px var(--hair); background: var(--card-hi); color: var(--ink) }
+.plant { transition: transform .6s, filter .6s }
+.meter { width: 64%; height: 6px; border-radius: 6px; background: var(--hair); overflow: hidden }
+.meter i { display: block; height: 100%; transition: width .3s, background .3s }
+.tier { display: flex; gap: 6px; justify-content: center }
+.tier span { display: flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--r-pill); font-size: 12px; font-weight: 500; background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair); opacity: .45; transition: .3s }
+.tier span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor }
+.tier span.on { opacity: 1; box-shadow: inset 0 0 0 1.5px currentColor }
+.rate { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; width: 100%; text-align: left }
+.rate .big { font: 400 56px/1 var(--f-serif); letter-spacing: -.02em }
+.lines { display: grid; gap: 5px }
+.lines div { display: grid; grid-template-columns: 12px 1fr; gap: 8px; align-items: center; font: 10px var(--f-num); color: var(--ink-3) }
+.share { width: 100%; max-width: 260px; padding: 16px; border-radius: 16px; background: linear-gradient(140deg, #2b1d15, #5a2f1d 60%, #c4572f); color: #fbf3ea; text-align: left; box-shadow: 0 18px 30px -18px rgba(60,30,10,.6) }
+.share b { display: block; font: 400 34px/1.05 var(--f-serif); margin: 6px 0 2px }
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; z-index: 20; padding: 10px 18px; border-radius: var(--r-pill); background: var(--solid); color: var(--solid-fg); font-weight: 500; font-size: 13px; transition: .25s; pointer-events: none; box-shadow: 0 12px 30px -12px var(--shadow) }
+.toast.on { opacity: 1; transform: translate(-50%, 0) }
+footer { border-radius: var(--r-lg); padding: 18px 24px; color: var(--ink-2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between }
+.theme { border: 0; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair); flex: none; display: grid; place-items: center }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); align-items: start } }
+@media (max-width: 640px) {
+  .bar { border-radius: 22px; flex-wrap: wrap; padding: 8px }
+  .chips { order: 3; width: 100% }
+  .p { padding: 18px }
+  .p .what { min-height: 0 }
+  .toc { columns: 1 }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important } }
+</style>
+
+<style>
+.p .what { min-height: 0 }
+.sev { font: 500 10.5px var(--f-num); letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: var(--r-pill) }
+.sev.crit { color: #fff; background: var(--bad) }
+.sev.high { color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad) }
+.sev.med { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn) }
+.p header .tag { margin-left: 0 }
+.p header .sev { margin-left: auto }
+.incident { display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair) }
+.incident .label { flex: none }
+.incident a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--ink-3) }
+.facts { display: grid; gap: 8px; font-size: 13px; color: var(--ink-2) }
+.facts div { display: grid; grid-template-columns: 70px 1fr; gap: 8px }
+.facts b { font: 500 10.5px/2 var(--f-num); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3) }
+.code { display: grid; gap: 6px }
+.code pre { margin: 0; padding: 10px 12px; border-radius: 12px; font: 11.5px/1.6 var(--f-num); overflow-x: auto; white-space: pre; background: var(--card-hi); box-shadow: inset 0 0 0 1px var(--hair) }
+.code pre::before { display: block; font: 500 10px var(--f-num); letter-spacing: .12em; margin-bottom: 4px }
+.code .bad::before { content: "BEFORE"; color: var(--bad) }
+.code .good::before { content: "AFTER"; color: var(--good) }
+.demo { height: auto; min-height: 170px; padding: 16px; gap: 10px }
+.demo .out { font: 12px/1.5 var(--f-num); color: var(--ink-2); min-height: 1.5em }
+.demo .out.bad { color: var(--bad) } .demo .out.good { color: var(--good) }
+.demo input { font: 13px var(--f-num); padding: 8px 12px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 1px var(--hair); background: var(--card-hi); color: var(--ink); width: 100%; max-width: 300px }
+.actions { display: flex; gap: 8px; flex-wrap: wrap }
+.btn.sm { padding: 7px 14px; font-size: 12px }
+details.more summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--ink-2); list-style: none }
+details.more summary::-webkit-details-marker { display: none }
+details.more summary::after { content: " +"; color: var(--ink-3) }
+details.more[open] summary::after { content: " −" }
+details.more > div { margin-top: 12px; display: grid; gap: 12px }
+.audit { border-radius: var(--r-lg); padding: clamp(22px, 4vw, 40px); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 18px; align-items: center }
+.audit h2 { margin: 0; font: 400 clamp(28px, 4vw, 40px)/1.05 var(--f-serif) }
+.audit p { margin: 8px 0 0; color: var(--ink-2); max-width: 62ch }
+.note { font-size: 12.5px; color: var(--ink-3) }
+@media (max-width: 640px) { .audit { grid-template-columns: minmax(0,1fr) } .facts div { grid-template-columns: 1fr; gap: 0 } }
+</style>
+</head>
+<body>
+<div class="room" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="app">
+  <header class="bar glass">
+    <a class="brand" href="https://chasebuilds.github.io"><b>CB</b><span>Chase Builds</span></a>
+    <nav class="chips" id="chips" aria-label="Filter attacks"></nav>
+    <button class="theme" id="theme" type="button" aria-label="Switch light or dark"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 1a6 6 0 0 1 0 12z" fill="currentColor"/></svg></button>
+  </header>
+
+  <section class="hero glass">
+    <div>
+      <div class="eyebrow">App security library, 20 entries</div>
+      <h1>Twenty attacks your app should <em>survive</em></h1>
+      <p>Every one of these happened to a real company and got fixed. Each entry says what the attack is, the public incident, how to tell if it applies to you, the fix with code, and a prompt that has Claude Code check your own app for it.</p>
+    </div>
+    <ol class="toc" id="toc"></ol>
+  </section>
+
+  <section class="audit glass">
+    <div>
+      <h2>Check your app for all 20</h2>
+      <p>Paste this into Claude Code from your project folder. It reads your code, marks each attack as applies, does not apply or unsure, and proposes fixes. It only reads and suggests; it never attacks a live site.</p>
+    </div>
+    <button class="btn" id="copyAll" type="button">Copy the full audit prompt</button>
+  </section>
+
+  <main class="grid" id="grid"></main>
+
+  <footer class="glass">
+    <span>Made by <a href="https://chasebuilds.github.io">Chase Builds</a> for defenders. The demos run on toy code in your browser and never touch a real server. Only test systems you own or have written permission to test.</span>
+    <a href="https://github.com/chasebuilds/app-security-library">Code on GitHub</a>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 1500); };
+const copy = async (t, msg) => { try { await navigator.clipboard.writeText(t); toast(msg); } catch { toast("Copy blocked by the browser"); } };
+
+// g: group, sev: crit/high/med. demo: optional {html, wire}. All demos use toy functions in this page only.
+const A = [
+  { name: "HTTP/2 Rapid Reset", g: "Traffic", sev: "crit",
+    inc: ["Google Cloud stopped 398 million requests a second in October 2023 (CVE-2023-44487).", "https://cloud.google.com/blog/products/identity-security/google-cloud-mitigated-largest-ddos-attack-peaking-above-398-million-rps"],
+    what: "An attacker opens HTTP/2 streams and cancels them right away, over and over. Each cancel is cheap for them and costly for your server.",
+    applies: "You run your own server or proxy (Nginx, Node, Go, Envoy) that speaks HTTP/2 without a CDN in front.",
+    fix: "Update your web server and proxy, put a CDN or WAF in front, and cap streams per connection.",
+    bad: "http2: on   # default settings, no stream limits", good: "http2_max_concurrent_streams 100;\n# plus: patched server version, CDN in front" },
+  { name: "52-character username", g: "Login", sev: "high",
+    inc: ["Okta, November 2024: usernames of 52+ characters could log in with a cached key, skipping the password.", "https://trust.okta.com/security-advisories/okta-ad-ldap-delegated-authentication-username/"],
+    what: "bcrypt only reads the first 72 bytes. If you hash username plus password together, a long username pushes the password past byte 72, so any password matches.",
+    applies: "You bcrypt anything other than the password alone, or build cache keys from joined strings.",
+    fix: "Hash only the password, reject passwords over 72 bytes, and never join user fields into one bcrypt input.",
+    bad: "bcrypt.hash(userId + username + password)", good: "if (Buffer.byteLength(password) > 72) reject();\nbcrypt.hash(password)",
+    demo: { html: `<div class="label">Key = bcrypt(userId + username + password), 72 bytes read</div><input data-u value="pat.contractor.facilities.northeast@bigcompany-example.com" aria-label="Username"><div class="row"><button class="btn sm" data-t="right">Log in, right password</button><button class="btn sm ghost" data-t="wrong">Log in, wrong password</button></div><div class="out" data-o></div>`,
+      wire(d) { const k = (s) => new TextEncoder().encode(s).slice(0, 72).join(","); const run = (pw) => { const u = $("[data-u]", d).value, id = "00u8f3k2j9x7q1w5e4r6", ok = k(id + u + "hunter22") === k(id + u + pw); const o = $("[data-o]", d); o.className = "out " + (ok && pw !== "hunter22" ? "bad" : "good"); o.textContent = `id + username = ${20 + new TextEncoder().encode(u).length} bytes: ${ok ? "logged in" : "rejected"}${ok && pw !== "hunter22" ? " with the WRONG password" : ""}`; };
+        $("[data-t=right]", d).onclick = () => run("hunter22"); $("[data-t=wrong]", d).onclick = () => run("letmein"); } } },
+  { name: "SAML bypass", g: "Login", sev: "crit",
+    inc: ["GitLab patched a SAML flaw in ruby-saml that let attackers log in as any user, September 2024 (CVE-2024-45409).", "https://about.gitlab.com/releases/2024/09/17/patch-release-gitlab-17-3-3-released/"],
+    what: "The signature check looked at one part of the XML while the app read the user from another part, so a forged assertion passed.",
+    applies: "You offer company single sign-on (SAML) through any library.",
+    fix: "Update your SAML library, check the signature on the exact assertion you read, and reject documents with more than one assertion.",
+    bad: "verifySignature(doc)\nuser = doc.find('//NameID')", good: "a = verifiedAssertion(doc) // the signed node itself\nuser = a.find('NameID')" },
+  { name: "nOAuth email spoof", g: "Login", sev: "high",
+    inc: ["Descope, June 2023: apps using Microsoft sign-in matched users by email, which a tenant admin can set to anything.", "https://www.descope.com/blog/post/noauth"],
+    what: "If your app links accounts by the email claim, an attacker sets their own Microsoft account's email to the victim's and signs in as them.",
+    applies: "You use 'Sign in with Microsoft' or any OAuth provider and look users up by email.",
+    fix: "Key accounts on the provider's stable user ID (sub or oid plus tid). Treat email as a display field unless it is verified.",
+    bad: "user = db.users.find({ email: token.email })", good: "user = db.users.find({ provider: 'ms', sub: token.oid, tenant: token.tid })" },
+  { name: "GraphQL aliases", g: "Traffic", sev: "high",
+    inc: ["PortSwigger Web Security Academy: aliases send hundreds of login or OTP guesses in one request.", "https://portswigger.net/web-security/graphql"],
+    what: "Rate limits count HTTP requests. GraphQL aliases put many operations in one request, so 1,000 guesses look like one call.",
+    applies: "You have a GraphQL API with login, OTP, coupon or lookup mutations.",
+    fix: "Limit by operations and cost, not requests. Cap aliases and query depth, and rate limit the login mutation itself.",
+    bad: "rateLimit({ per: 'request', max: 10 })", good: "graphqlCostLimit({ maxAliases: 5, maxDepth: 8 })\nrateLimit({ per: 'login attempt', max: 10 })",
+    demo: { html: `<div class="label">Rate limit: 10 requests a minute</div><div class="row"><button class="btn sm" data-a="1">1 request, 1 guess</button><button class="btn sm ghost" data-a="500">1 request, 500 aliases</button></div><div class="out" data-o>Pick one</div>`,
+      wire(d) { d.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { const n = +b.dataset.a, o = $("[data-o]", d); o.className = "out " + (n > 1 ? "bad" : "good"); o.textContent = `limiter counted 1 request, server ran ${n} password check${n > 1 ? "s" : ""}`; }); } } },
+  { name: "2FA code replay", g: "Login", sev: "med",
+    inc: ["OWASP's MFA cheat sheet: a one-time code must be single use and short lived.", "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"],
+    what: "If a 2FA code still works after it was used, anyone who sees it (a shoulder, a phishing page, a log) can reuse it in the same window.",
+    applies: "You check TOTP or SMS codes yourself instead of through an auth provider.",
+    fix: "Store the last used time step per user and reject any code at or before it. Lock after a few wrong tries.",
+    bad: "if (totp.verify(code)) login()", good: "const step = totp.verify(code)\nif (step && step > user.lastStep) { user.lastStep = step; login() }",
+    demo: { html: `<div class="label">Code 482 913</div><div class="seg"><button aria-pressed="true" data-m="weak">No replay check</button><button data-m="safe">Replay check</button></div><button class="btn sm" data-u>Use the code</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { let mode = "weak", used = 0; d.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { mode = b.dataset.m; used = 0; d.querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); $("[data-o]", d).textContent = " "; });
+        $("[data-u]", d).onclick = () => { used++; const ok = mode === "weak" || used === 1, o = $("[data-o]", d); o.className = "out " + (ok && used > 1 ? "bad" : ok ? "good" : "good"); o.textContent = `use #${used}: ${ok ? "accepted" : "rejected, already used"}`; }; } } },
+  { name: "ReDoS regex", g: "Traffic", sev: "high",
+    inc: ["Stack Overflow went down for 34 minutes in July 2016 from one regex on a post with 20,000 spaces.", "https://stackstatus.tumblr.com/post/147710624694/outage-postmortem-july-20-2016"],
+    what: "Some regexes backtrack exponentially. One crafted string can pin a CPU core for seconds or minutes.",
+    applies: "You run user input through regexes with nested or overlapping quantifiers, like (a+)+ or (\\s|.)*.",
+    fix: "Rewrite the pattern without nested quantifiers, cap input length first, or use a linear-time engine like RE2.",
+    bad: "/^(a+)+$/.test(input)", good: "if (input.length > 200) reject()\n/^a+$/.test(input)",
+    demo: { html: `<div class="label">Pattern /^(a+)+$/ on "aaa...!"</div><div class="row"><button class="btn sm" data-n="16">16 a's</button><button class="btn sm" data-n="20">20 a's</button><button class="btn sm" data-n="23">23 a's</button></div><div class="out" data-o>Each step roughly doubles the time</div>`,
+      wire(d) { d.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { const s = "a".repeat(+b.dataset.n) + "!", t = performance.now(); /^(a+)+$/.test(s); const ms = performance.now() - t, o = $("[data-o]", d); o.className = "out " + (ms > 50 ? "bad" : ""); o.textContent = `${b.dataset.n} characters took ${ms.toFixed(1)} ms`; }); } } },
+  { name: "JWT algorithm confusion", g: "Login", sev: "crit",
+    inc: ["PortSwigger: switch RS256 to HS256 and sign with the public key, which the server then trusts.", "https://portswigger.net/web-security/jwt/algorithm-confusion"],
+    what: "If the server lets the token's header pick the algorithm, an attacker signs with HS256 using your public key as the secret and forges any user.",
+    applies: "You verify JWTs yourself and pass the key without pinning the algorithm.",
+    fix: "Pin the allowed algorithm on verify and use a current JWT library. Reject 'none'.",
+    bad: "jwt.verify(token, publicKey)", good: "jwt.verify(token, publicKey, { algorithms: ['RS256'] })",
+    demo: { html: `<div class="label">Forged token header: {"alg":"HS256"}</div><div class="seg"><button aria-pressed="true" data-m="trust">Trust the header</button><button data-m="pin">Pin RS256</button></div><button class="btn sm" data-v>Verify</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { let m = "trust"; d.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { m = b.dataset.m; d.querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+        $("[data-v]", d).onclick = () => { const o = $("[data-o]", d); o.className = "out " + (m === "trust" ? "bad" : "good"); o.textContent = m === "trust" ? "valid: logged in as admin (forged)" : "rejected: algorithm HS256 not allowed"; }; } } },
+  { name: "Request smuggling", g: "Traffic", sev: "high",
+    inc: ["PortSwigger: front end reads Content-Length, back end reads Transfer-Encoding (CL.TE), so a hidden request rides along.", "https://portswigger.net/web-security/request-smuggling"],
+    what: "When a proxy and your server disagree about where a request ends, the leftover bytes become the start of the next user's request.",
+    applies: "You chain a proxy or load balancer in front of an app server, especially older or custom ones.",
+    fix: "Use HTTP/2 end to end where you can, update proxies, and reject requests that carry both Content-Length and Transfer-Encoding.",
+    bad: "# proxy and app parse headers differently", good: "if (req.headers['content-length'] && req.headers['transfer-encoding']) return 400" },
+  { name: "Cache poisoning", g: "Traffic", sev: "high",
+    inc: ["PortSwigger: an unkeyed X-Forwarded-Host header changes a cached page for every visitor.", "https://portswigger.net/web-security/web-cache-poisoning"],
+    what: "If a header changes the response but is not part of the cache key, one bad request gets cached and served to everyone.",
+    applies: "You sit behind a CDN or cache and build URLs or scripts from request headers.",
+    fix: "Never build links from Host or X-Forwarded-Host. Use a fixed site URL, and add any header you do use to the cache key.",
+    bad: "<script src=\"https://${req.headers['x-forwarded-host']}/app.js\">", good: "<script src=\"${SITE_URL}/app.js\">",
+    demo: { html: `<div class="label">Cache key: path only</div><div class="row"><button class="btn sm ghost" data-a>Attacker: X-Forwarded-Host: evil.example</button><button class="btn sm" data-v>Visitor loads /</button></div><div class="out" data-o>Cache is empty</div>`,
+      wire(d) { let cached = null; $("[data-a]", d).onclick = () => { cached ??= "evil.example"; $("[data-o]", d).textContent = `cached / with script from ${cached}`; $("[data-o]", d).className = "out bad"; };
+        $("[data-v]", d).onclick = () => { cached ??= "chasebuilds.example"; const o = $("[data-o]", d); o.className = "out " + (cached === "evil.example" ? "bad" : "good"); o.textContent = `visitor got script from ${cached}`; }; } } },
+  { name: "Spoofed IP header", g: "Traffic", sev: "med",
+    inc: ["MDN: X-Forwarded-For is set by the client unless your proxy overwrites it.", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For"],
+    what: "If rate limits or allow lists trust X-Forwarded-For as sent, an attacker picks a fresh fake IP on every request.",
+    applies: "Your rate limiter, audit log or admin allow list reads the client IP from a header.",
+    fix: "Trust only the hop your own proxy adds (trust proxy set to the exact count), or the platform's verified client IP.",
+    bad: "ip = req.headers['x-forwarded-for']", good: "app.set('trust proxy', 1)  // exactly one proxy\nip = req.ip",
+    demo: { html: `<div class="label">Login limiter: 5 tries per IP</div><div class="seg"><button aria-pressed="true" data-m="hdr">Trust the header</button><button data-m="proxy">Trust 1 proxy</button></div><button class="btn sm" data-t>Try 50 passwords</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { let m = "hdr"; d.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { m = b.dataset.m; d.querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+        $("[data-t]", d).onclick = () => { const o = $("[data-o]", d); o.className = "out " + (m === "hdr" ? "bad" : "good"); o.textContent = m === "hdr" ? "50 of 50 tried, each from a 'new' IP" : "5 tried, then blocked: 45 stopped"; }; } } },
+  { name: "Views bypass RLS", g: "Data", sev: "crit",
+    inc: ["Supabase docs: Postgres views run as their owner by default, which skips row level security.", "https://supabase.com/docs/guides/database/postgres/row-level-security"],
+    what: "You lock a table with row level security, then make a view on it. The view runs with the creator's rights, so anyone can read every row through it.",
+    applies: "You use Supabase or Postgres RLS and have any views in an exposed schema.",
+    fix: "Create views with security_invoker = true (Postgres 15+), or move them out of the public schema.",
+    bad: "create view public.my_orders as select * from orders;", good: "create view public.my_orders\n  with (security_invoker = true)\n  as select * from orders;" },
+  { name: "Math.random tokens", g: "Data", sev: "high",
+    inc: ["MDN: Math.random() is not cryptographically secure. Use crypto.getRandomValues().", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/random"],
+    what: "Math.random is fast and predictable. Seen enough outputs, an attacker can work out the next reset token or invite code.",
+    applies: "You make reset links, invite codes, session IDs or API keys with Math.random or a timestamp.",
+    fix: "Use crypto.randomUUID() or crypto.getRandomValues() in the browser, crypto.randomBytes on the server.",
+    bad: "token = Math.random().toString(36).slice(2)", good: "token = crypto.randomUUID()",
+    demo: { html: `<div class="row"><button class="btn sm ghost" data-w>Math.random token</button><button class="btn sm" data-s>crypto token</button></div><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { $("[data-w]", d).onclick = () => { const o = $("[data-o]", d); o.className = "out bad"; o.textContent = Math.random().toString(36).slice(2) + "  (about 52 bits, predictable)"; };
+        $("[data-s]", d).onclick = () => { const o = $("[data-o]", d); o.className = "out good"; o.textContent = crypto.randomUUID() + "  (122 random bits)"; }; } } },
+  { name: "Timing attack", g: "Data", sev: "med",
+    inc: ["Node.js docs: crypto.timingSafeEqual compares secrets in constant time.", "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b"],
+    what: "A normal === stops at the first wrong character. Measure how long it takes and you can guess a secret one character at a time.",
+    applies: "You compare API keys, webhook signatures or tokens with == or ===.",
+    fix: "Compare secrets with a constant-time function, and compare hashes of equal length.",
+    bad: "if (req.headers['x-signature'] === expected)", good: "crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))",
+    demo: { html: `<div class="label">Secret: k7Q9 (toy, 1 ms per matching character)</div><input data-g value="k7A0" maxlength="4" aria-label="Guess"><button class="btn sm" data-c>Compare</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { $("[data-c]", d).onclick = () => { const g = $("[data-g]", d).value, s = "k7Q9"; let i = 0; while (i < 4 && g[i] === s[i]) i++; const o = $("[data-o]", d); o.className = "out " + (i ? "bad" : ""); o.textContent = `took ${i + 1} ms, so the first ${i} character${i === 1 ? " is" : "s are"} right`; }; } } },
+  { name: "Padding oracle", g: "Data", sev: "med",
+    inc: ["OWASP testing guide: different errors for bad padding and bad data let an attacker decrypt CBC ciphertext.", "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/09-Testing_for_Weak_Cryptography/02-Testing_for_Padding_Oracle"],
+    what: "If your server answers 'bad padding' differently from 'bad data', an attacker tweaks bytes and reads your encrypted cookie one byte at a time.",
+    applies: "You encrypt cookies or tokens yourself with AES-CBC.",
+    fix: "Use authenticated encryption (AES-GCM) or a library that does it for you, and return one generic error.",
+    bad: "createDecipheriv('aes-256-cbc', key, iv)", good: "createDecipheriv('aes-256-gcm', key, iv)\n  .setAuthTag(tag)   // fails closed, one error" },
+  { name: "Prototype pollution", g: "Code", sev: "high",
+    inc: ["PortSwigger: a __proto__ key in JSON can add properties to every object, up to remote code execution.", "https://portswigger.net/web-security/prototype-pollution"],
+    what: "A deep merge that copies a __proto__ key from user JSON changes Object.prototype, so every object suddenly has isAdmin: true.",
+    applies: "You deep-merge request bodies or query strings into objects, with lodash.merge, your own merge, or old libraries.",
+    fix: "Skip __proto__, constructor and prototype keys, use Object.create(null) or Map for lookups, and keep libraries current.",
+    bad: "merge(settings, JSON.parse(body))", good: "if (['__proto__','constructor','prototype'].includes(k)) continue",
+    demo: { html: `<div class="label">Body: {"__proto__": {"isAdmin": true}}</div><div class="seg"><button aria-pressed="true" data-m="naive">Naive merge</button><button data-m="safe">Safe merge</button></div><button class="btn sm" data-r>Merge, then check a new user</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { let m = "naive"; d.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { m = b.dataset.m; d.querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+        $("[data-r]", d).onclick = () => {
+          // Sandboxed: pollutes a private prototype, never the page's real Object.prototype.
+          const Proto = {}; const make = () => Object.create(Proto);
+          const merge = (t, s) => { for (const k of Object.keys(s)) { if (m === "safe" && ["__proto__", "constructor", "prototype"].includes(k)) continue; const dst = k === "__proto__" ? Proto : (t[k] ??= {}); if (typeof s[k] === "object") merge(dst, s[k]); else t[k] = s[k]; } };
+          merge(make(), JSON.parse('{"__proto__":{"isAdmin":true}}'));
+          const o = $("[data-o]", d), admin = make().isAdmin === true; o.className = "out " + (admin ? "bad" : "good"); o.textContent = `newUser.isAdmin = ${admin}`; }; } } },
+  { name: "Template injection", g: "Code", sev: "crit",
+    inc: ["PortSwigger: user input inside a server template is run as code (SSTI).", "https://portswigger.net/web-security/server-side-template-injection"],
+    what: "If you build a template string from user input and then render it, {{ 7*7 }} prints 49, and worse payloads run commands.",
+    applies: "You pass user text as the template itself (emails, PDFs, 'custom message' features), not as data.",
+    fix: "Templates are fixed files. User input only goes in as variables, with auto-escaping on.",
+    bad: "render(`Hello ${req.body.name}`)", good: "render('hello.html', { name: req.body.name })",
+    demo: { html: `<input data-n value="{{ 7*7 }}" aria-label="Name"><div class="seg"><button aria-pressed="true" data-m="tpl">As template</button><button data-m="data">As data</button></div><button class="btn sm" data-r>Render</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { let m = "tpl"; d.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { m = b.dataset.m; d.querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+        $("[data-r]", d).onclick = () => { const v = $("[data-n]", d).value, o = $("[data-o]", d);
+          // Toy engine: only multiplies two small numbers, no eval.
+          const ran = m === "tpl" && /\{\{\s*(\d{1,3})\s*\*\s*(\d{1,3})\s*\}\}/.exec(v);
+          o.className = "out " + (ran ? "bad" : "good"); o.textContent = "Hello " + (ran ? v.replace(ran[0], ran[1] * ran[2]) + "  (input ran as code)" : v); }; } } },
+  { name: "XXE file read", g: "Code", sev: "high",
+    inc: ["PortSwigger: an XML external entity makes the parser read /etc/passwd into the response.", "https://portswigger.net/web-security/xxe"],
+    what: "XML can define entities that point at files or URLs. A parser with those on will fetch them for the attacker.",
+    applies: "You accept XML, SVG, DOCX, XLSX or SAML uploads and parse them server side.",
+    fix: "Turn off DTDs and external entities in your parser, or use a library that has them off by default.",
+    bad: "libxml.parseXml(body, { noent: true })", good: "libxml.parseXml(body, { noent: false, dtdload: false, nonet: true })" },
+  { name: "WebSocket hijack", g: "Code", sev: "high",
+    inc: ["PortSwigger: cross-site WebSocket hijacking rides the victim's cookies from another site.", "https://portswigger.net/web-security/websockets/cross-site-websocket-hijacking"],
+    what: "Browsers send cookies on the WebSocket handshake from any site. Without an Origin check, an evil page opens your socket as the logged-in user.",
+    applies: "You use WebSockets (chat, live dashboards) with cookie login.",
+    fix: "Check the Origin header on the handshake against your own domains, or require a token in the first message.",
+    bad: "wss.on('connection', (ws, req) => serve(ws, req.user))", good: "if (!ALLOWED.has(req.headers.origin)) return ws.close(1008)" },
+  { name: "Unicode username", g: "Login", sev: "high",
+    inc: ["Spotify, June 2013: the username ᴮᴵᴳᴮᴵᴿᴰ normalized to bigbird and took over that account.", "https://engineering.atspotify.com/2013/06/creative-usernames/"],
+    what: "If sign-up and password reset normalize names differently, a look-alike name collides with a real one and the reset goes to the attacker.",
+    applies: "You allow Unicode usernames or emails and compare them after lowercasing or normalizing in only some places.",
+    fix: "Normalize once at sign-up (NFKC plus casefold), store that form, check uniqueness on it, and use it everywhere.",
+    bad: "taken = users.has(name)        // raw\nreset(name.toLowerCase())    // normalized", good: "const key = name.normalize('NFKC').toLowerCase()\ntaken = users.has(key); reset(key)",
+    demo: { html: `<div class="label">Existing user: bigbird</div><input data-n value="ᴮᴵᴳᴮᴵᴿᴰ" aria-label="New username"><button class="btn sm" data-c>Sign up</button><div class="out" data-o>&nbsp;</div>`,
+      wire(d) { $("[data-c]", d).onclick = () => { const v = $("[data-n]", d).value, k = v.normalize("NFKC").toLowerCase(), o = $("[data-o]", d);
+        o.className = "out " + (k === "bigbird" && v !== "bigbird" ? "bad" : "good"); o.textContent = k === "bigbird" ? `raw check: "${v}" is free. Normalized it is "${k}", the same account.` : `"${v}" becomes "${k}", no clash`; }; } } },
+];
+
+const promptFor = (a) => `Check this codebase for "${a.name}". Read only: do not run attacks or send requests to live systems.\nWhat it is: ${a.what}\nIt applies if: ${a.applies}\nFix: ${a.fix}\nReport: applies / does not apply / unsure, the exact files and lines, and a minimal patch.`;
+const grid = $("#grid");
+A.forEach((a, i) => {
+  const id = "a-" + a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const el = document.createElement("article");
+  el.className = "p glass"; el.id = id; el.dataset.g = a.g;
+  el.innerHTML = `<header><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="tag">${a.g}</span><span class="sev ${a.sev}">${{ crit: "Critical", high: "High", med: "Medium" }[a.sev]}</span></header>
+    <h2>${a.name}</h2><p class="what">${a.what}</p>
+    <div class="incident"><span class="label">Real</span><span>${a.inc[0]} <a href="${a.inc[1]}" target="_blank" rel="noopener">Source</a></span></div>
+    ${a.demo ? `<div class="demo">${a.demo.html}</div>` : ""}
+    <div class="facts"><div><b>Applies if</b><span>${a.applies}</span></div><div><b>Fix</b><span>${a.fix}</span></div></div>
+    <details class="more"><summary>Show the code fix</summary><div class="code"><pre class="bad">${esc(a.bad)}</pre><pre class="good">${esc(a.good)}</pre></div></details>
+    <div class="actions"><button class="btn sm" type="button" data-p>Copy check prompt</button></div>`;
+  grid.append(el);
+  $("[data-p]", el).onclick = () => copy(promptFor(a), "Prompt copied");
+  a.demo?.wire($(".demo", el));
+  $("#toc").insertAdjacentHTML("beforeend", `<li><a href="#${id}"><span>${String(i + 1).padStart(2, "0")}</span>${a.name}</a></li>`);
+});
+$("#copyAll").onclick = () => copy(`Audit this codebase for the 20 attacks below. Read only: do not run attacks or send requests to any live system.\nFor each one report: applies / does not apply / unsure, the exact files and lines, and a minimal patch. Finish with a table sorted by severity.\n\n` + A.map((a, i) => `${i + 1}. ${a.name} (${a.sev}). Applies if: ${a.applies} Fix: ${a.fix}`).join("\n"), "Full audit prompt copied");
+
+const chips = $("#chips");
+["All", "Login", "Traffic", "Data", "Code"].forEach((g) => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = g; b.setAttribute("aria-pressed", g === "All");
+  b.onclick = () => { chips.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === b)); grid.querySelectorAll(".p").forEach((c) => c.hidden = g !== "All" && c.dataset.g !== g); };
+  chips.append(b);
+});
+$("#theme").onclick = () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("asl-theme", r.dataset.theme); } catch {}
+};
+try { const t = localStorage.getItem("asl-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+</body>
+</html>
